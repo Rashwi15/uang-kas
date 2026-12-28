@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KasKelas — Buku Kas Kelas Digital</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .sticky-col {
+      position: sticky;
+      left: 0;
+      z-index: 10;
+      background-color: #ffffff;
+      box-shadow: 2px 0 6px -2px rgba(15, 23, 42, 0.08);
+    }
+    thead .sticky-col { z-index: 20; background-color: #f1f5f9; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="min-h-screen pb-24">
+
+  <!-- Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-bold text-lg shrink-0">K</div>
+        <div class="min-w-0">
+          <h1 id="headerClassName" class="font-bold text-slate-900 text-base sm:text-lg truncate leading-tight">KasKelas</h1>
+          <p id="headerMeta" class="text-xs text-slate-500 truncate">Rp10.000 / minggu</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button onclick="openSettingsModal()" class="px-3 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition">
+          Pengaturan
+        </button>
+        <button onclick="openWaModal()" class="px-3 py-2 text-xs sm:text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition">
+          Rekap WA
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 py-5 space-y-5">
+
+    <!-- KPI Cards -->
+    <section class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+      <div class="bg-white border border-slate-200 rounded-2xl p-3.5 col-span-2 sm:col-span-1">
+        <p class="text-xs font-medium text-slate-500">Saldo Akhir Kas</p>
+        <p id="kpiBalance" class="text-xl font-bold text-emerald-700 tabular mt-1">Rp0</p>
+        <p class="text-[11px] text-slate-400 mt-1">Awal + Masuk − Keluar</p>
+      </div>
+      <div class="bg-white border border-slate-200 rounded-2xl p-3.5">
+        <p class="text-xs font-medium text-slate-500">Saldo Awal</p>
+        <p id="kpiOpening" class="text-lg font-bold text-slate-800 tabular mt-1">Rp0</p>
+        <p class="text-[11px] text-slate-400 mt-1">Terpisah dari masuk</p>
+      </div>
+      <div class="bg-white border border-slate-200 rounded-2xl p-3.5">
+        <p class="text-xs font-medium text-slate-500">Total Setoran Masuk</p>
+        <p id="kpiIncome" class="text-lg font-bold text-sky-700 tabular mt-1">Rp0</p>
+        <p id="kpiPaidCount" class="text-[11px] text-slate-400 mt-1">0 lunas</p>
+      </div>
+      <div class="bg-white border border-slate-200 rounded-2xl p-3.5">
+        <p class="text-xs font-medium text-slate-500">Total Pengeluaran</p>
+        <p id="kpiExpense" class="text-lg font-bold text-rose-600 tabular mt-1">Rp0</p>
+        <p id="kpiExpenseCount" class="text-[11px] text-slate-400 mt-1">0 transaksi</p>
+      </div>
+      <div class="bg-white border border-slate-200 rounded-2xl p-3.5 col-span-2 sm:col-span-1">
+        <p class="text-xs font-medium text-slate-500">Total Tunggakan</p>
+        <p id="kpiArrears" class="text-lg font-bold text-amber-600 tabular mt-1">Rp0</p>
+        <p id="kpiArrearsCount" class="text-[11px] text-slate-400 mt-1">0 anggota belum lunas</p>
+      </div>
+    </section>
+
+    <!-- Tabs -->
+    <div class="flex items-center justify-between gap-3 flex-wrap">
+      <div class="inline-flex bg-slate-200/70 p-1 rounded-xl">
+        <button id="tabGrid" onclick="switchTab('grid')" class="px-4 py-1.5 text-sm font-semibold rounded-lg bg-white text-slate-900 shadow-sm transition">
+          Absen Kas
+        </button>
+        <button id="tabExpense" onclick="switchTab('expense')" class="px-4 py-1.5 text-sm font-medium rounded-lg text-slate-600 hover:text-slate-900 transition">
+          Pengeluaran
+        </button>
+        <button id="tabData" onclick="switchTab('data')" class="px-4 py-1.5 text-sm font-medium rounded-lg text-slate-600 hover:text-slate-900 transition">
+          Backup & Data
+        </button>
+      </div>
+
+      <div id="gridActions" class="flex items-center gap-2">
+        <button onclick="addPeriod()" class="px-3 py-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg transition">
+          + Minggu
+        </button>
+        <button onclick="openMemberModal()" class="px-3 py-1.5 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition">
+          + Anggota
+        </button>
+      </div>
+    </div>
+
+    <!-- Panel 1: Absen Kas Grid -->
+    <section id="panelGrid" class="bg-white border border-slate-200 rounded-2xl overflow-hidden">
+      <div class="p-3.5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+        <input id="searchMember" type="text" oninput="renderGrid()" placeholder="Cari nama anggota..."
+          class="w-full sm:w-64 px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        <p class="text-xs text-slate-500">
+          Tap sel: <span class="font-semibold text-slate-700">Belum</span> → <span class="font-semibold text-emerald-700">Lunas</span> → <span class="font-semibold text-amber-700">Sebagian</span> → Belum
+        </p>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm border-collapse">
+          <thead class="bg-slate-100 text-slate-600 text-xs uppercase tracking-wider">
+            <tr id="gridHeaderRow"></tr>
+          </thead>
+          <tbody id="gridBody" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+      <div id="emptyMembers" class="hidden p-8 text-center text-sm text-slate-400">
+        Belum ada anggota kelas. Klik <strong>+ Anggota</strong> untuk menambahkan.
+      </div>
+    </section>
+
+    <!-- Panel 2: Pengeluaran -->
+    <section id="panelExpense" class="hidden space-y-4">
+      <div class="bg-white border border-slate-200 rounded-2xl p-4">
+        <h2 class="font-semibold text-slate-900 text-sm mb-3">Catat Pengeluaran Baru</h2>
+        <form id="expenseForm" onsubmit="addExpense(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+          <input id="expNominal" type="number" min="1" required placeholder="Nominal (Rp)"
+            class="sm:col-span-3 px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 tabular" />
+          <select id="expCategory"
+            class="sm:col-span-3 px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            <option value="ATK & Spidol">ATK & Spidol</option>
+            <option value="Fotokopi">Fotokopi</option>
+            <option value="Konsumsi">Konsumsi</option>
+            <option value="Event Kelas">Event Kelas</option>
+            <option value="Lainnya">Lainnya</option>
+          </select>
+          <input id="expNote" type="text" required placeholder="Catatan singkat (mis: Fotokopi soal)"
+            class="sm:col-span-4 px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          <button type="submit"
+            class="sm:col-span-2 px-4 py-2 text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-lg transition">
+            Simpan
+          </button>
+        </form>
+      </div>
+
+      <div class="bg-white border border-slate-200 rounded-2xl overflow-hidden">
+        <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
+          <h3 class="font-semibold text-slate-900 text-sm">Riwayat Pengeluaran</h3>
+          <span id="expenseTotalBadge" class="text-xs font-semibold text-rose-700 bg-rose-50 px-2.5 py-1 rounded-full tabular">Rp0</span>
+        </div>
+        <div id="expenseList" class="divide-y divide-slate-100"></div>
+      </div>
+    </section>
+
+    <!-- Panel 3: Backup & Data -->
+    <section id="panelData" class="hidden grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div class="bg-white border border-slate-200 rounded-2xl p-4 space-y-3">
+        <h2 class="font-semibold text-slate-900 text-sm">Backup & Restore Data (JSON)</h2>
+        <p class="text-xs text-slate-500 leading-relaxed">
+          Data tersimpan otomatis di browser perangkat ini (<code class="bg-slate-100 px-1 rounded">localStorage</code>).
+          Unduh file backup secara berkala agar aman saat ganti HP atau hapus cache.
+        </p>
+        <div class="flex flex-wrap gap-2 pt-1">
+          <button onclick="exportJSON()" class="px-3.5 py-2 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition">
+            Download Backup JSON
+          </button>
+          <label class="px-3.5 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer transition">
+            Import Backup JSON
+            <input type="file" accept=".json" onchange="importJSON(event)" class="hidden" />
+          </label>
+        </div>
+      </div>
+
+      <div class="bg-white border border-rose-200 rounded-2xl p-4 space-y-3">
+        <h2 class="font-semibold text-rose-700 text-sm">Reset Data</h2>
+        <p class="text-xs text-slate-500 leading-relaxed">
+          Hapus semua catatan atau kembalikan ke data contoh awal. Pastikan sudah mengunduh backup terlebih dahulu.
+        </p>
+        <div class="flex flex-wrap gap-2 pt-1">
+          <button onclick="resetToDemo()" class="px-3.5 py-2 text-xs font-semibold text-amber-800 bg-amber-100 hover:bg-amber-200 rounded-lg transition">
+            Isi Data Contoh
+          </button>
+          <button onclick="clearAllData()" class="px-3.5 py-2 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-lg transition">
+            Hapus Semua Data
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Modal: Edit Sebagian / Detail Setoran -->
+  <div id="paymentModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="font-bold text-slate-900 text-base">Detail Setoran Sebagian</h3>
+          <p id="pmSubtitle" class="text-xs text-slate-500"></p>
+        </div>
+        <button onclick="closeModal('paymentModal')" class="text-slate-400 hover:text-slate-600 text-xl leading-none">&times;</button>
+      </div>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">Nominal Dibayar (Rp)</label>
+          <input id="pmAmount" type="number" min="0" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg tabular focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">Metode Bayar</label>
+          <select id="pmMethod" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            <option value="Tunai">Tunai</option>
+            <option value="QRIS">QRIS</option>
+            <option value="Transfer">Transfer Bank</option>
+            <option value="E-Wallet">E-Wallet (GoPay/OVO/DANA)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">Catatan (opsional)</label>
+          <input id="pmNote" type="text" placeholder="Mis: Kurang 5rb besok nyusul" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+      </div>
+      <div class="flex gap-2 pt-1">
+        <button onclick="setPaymentUnpaidFromModal()" class="px-3 py-2 text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-lg">Jadikan Belum</button>
+        <button onclick="savePartialPayment()" class="flex-1 px-4 py-2 text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg">Simpan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Tambah Anggota -->
+  <div id="memberModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-sm rounded-t-2xl sm:rounded-2xl p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-slate-900 text-base">Tambah Anggota Kelas</h3>
+        <button onclick="closeModal('memberModal')" class="text-slate-400 hover:text-slate-600 text-xl leading-none">&times;</button>
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-slate-600 mb-1">Nama Lengkap / Panggilan</label>
+        <input id="newMemberName" type="text" placeholder="Mis: Budi Santoso" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+      </div>
+      <div class="flex justify-end gap-2">
+        <button onclick="closeModal('memberModal')" class="px-3.5 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded-lg">Batal</button>
+        <button onclick="addMember()" class="px-4 py-2 text-sm font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg">Tambah</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Pengaturan Kelas & Saldo Awal -->
+  <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-slate-900 text-base">Pengaturan Kelas</h3>
+        <button onclick="closeModal('settingsModal')" class="text-slate-400 hover:text-slate-600 text-xl leading-none">&times;</button>
+      </div>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">Nama Kelas</label>
+          <input id="setClassName" type="text" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">Nominal Iuran per Minggu (Rp)</label>
+          <input id="setDueAmount" type="number" min="1000" step="500" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg tabular focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">Saldo Awal Kas (Rp)</label>
+          <input id="setOpeningBalance" type="number" min="0" step="1000" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg tabular focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          <p class="text-[11px] text-slate-400 mt-1">Saldo bawaan dari periode/semester sebelumnya. Tidak dihitung sebagai pemasukan minggu berjalan.</p>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2">
+        <button onclick="closeModal('settingsModal')" class="px-3.5 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded-lg">Batal</button>
+        <button onclick="saveSettings()" class="px-4 py-2 text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg">Simpan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Rekap WhatsApp -->
+  <div id="waModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-slate-900 text-base">Salin Rekap ke WhatsApp</h3>
+        <button onclick="closeModal('waModal')" class="text-slate-400 hover:text-slate-600 text-xl leading-none">&times;</button>
+      </div>
+      <textarea id="waPreview" readonly rows="12" class="w-full p-3 text-xs sm:text-sm font-mono bg-slate-50 border border-slate-200 rounded-xl focus:outline-none"></textarea>
+      <div class="flex justify-end gap-2">
+        <button onclick="closeModal('waModal')" class="px-3.5 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded-lg">Tutup</button>
+        <button onclick="copyWaText()" class="px-4 py-2 text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg">Salin Teks</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white text-xs sm:text-sm font-medium px-4 py-2.5 rounded-full shadow-lg"></div>
+
+  <script>
+    const STORAGE_KEY = 'kaskelas_v1_data';
+    let state = null;
+    let activeEdit = { memberId: null, periodId: null };
+
+    const rupiah = (n) => 'Rp' + (Number(n) || 0).toLocaleString('id-ID');
+
+    function getDemoState() {
+      return {
+        settings: {
+          className: 'XII IPA 2',
+          dueAmount: 10000,
+          openingBalance: 150000
+        },
+        periods: [
+          { id: 'p1', label: 'Mgg 1' },
+          { id: 'p2', label: 'Mgg 2' },
+          { id: 'p3', label: 'Mgg 3' },
+          { id: 'p4', label: 'Mgg 4' }
+        ],
+        members: [
+          { id: 'm1', name: 'Alya Putri' },
+          { id: 'm2', name: 'Bima Pratama' },
+          { id: 'm3', name: 'Citra Dewi' },
+          { id: 'm4', name: 'Dimas Saputra' },
+          { id: 'm5', name: 'Eka Lestari' },
+          { id: 'm6', name: 'Fajar Hidayat' }
+        ],
+        payments: {
+          m1: { p1: { status: 'paid', amount: 10000, method: 'QRIS' }, p2: { status: 'paid', amount: 10000, method: 'QRIS' }, p3: { status: 'paid', amount: 10000, method: 'Tunai' } },
+          m2: { p1: { status: 'paid', amount: 10000, method: 'Tunai' }, p2: { status: 'partial', amount: 5000, method: 'Tunai', note: 'Kurang 5rb' } },
+          m3: { p1: { status: 'paid', amount: 10000, method: 'Transfer' }, p2: { status: 'paid', amount: 10000, method: 'Transfer' } },
+          m4: { p1: { status: 'paid', amount: 10000, method: 'E-Wallet' } },
+          m5: { p1: { status: 'paid', amount: 10000, method: 'Tunai' }, p2: { status: 'paid', amount: 10000, method: 'Tunai' }, p3: { status: 'paid', amount: 10000, method: 'Tunai' }, p4: { status: 'paid', amount: 10000, method: 'Tunai' } },
+          m6: {}
+        },
+        expenses: [
+          { id: 'e1', date: '2026-12-10', category: 'ATK & Spidol', note: 'Spidol snowman 2 pcs + penghapus', amount: 25000 },
+          { id: 'e2', date: '2026-12-17', category: 'Fotokopi', note: 'Fotokopi kisi-kisi UAS', amount: 42000 }
+        ]
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          state = JSON.parse(raw);
+          return;
+        }
+      } catch (e) {}
+      state = getDemoState();
+      saveState();
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.add('hidden'), 2200);
+    }
+
+    function computeStats() {
+      const due = Number(state.settings.dueAmount) || 0;
+      const opening = Number(state.settings.openingBalance) || 0;
+      let totalIncome = 0;
+      let paidCells = 0;
+      let arrearsMembers = [];
+
+      state.members.forEach((m) => {
+        let memberPaid = 0;
+        const mPay = state.payments[m.id] || {};
+        state.periods.forEach((p) => {
+          const rec = mPay[p.id];
+          if (rec && rec.status === 'paid') {
+            memberPaid += Number(rec.amount) || due;
+            paidCells++;
+          } else if (rec && rec.status === 'partial') {
+            memberPaid += Number(rec.amount) || 0;
+          }
+        });
+        totalIncome += memberPaid;
+        const expected = state.periods.length * due;
+        const kurang = Math.max(0, expected - memberPaid);
+        if (kurang > 0) arrearsMembers.push({ name: m.name, kurang });
+      });
+
+      const totalExpense = state.expenses.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
+      const totalArrears = arrearsMembers.reduce((sum, a) => sum + a.kurang, 0);
+      const balance = opening + totalIncome - totalExpense;
+
+      return { opening, totalIncome, totalExpense, balance, totalArrears, arrearsMembers, paidCells };
+    }
+
+    function renderAll() {
+      document.getElementById('headerClassName').textContent = state.settings.className;
+      document.getElementById('headerMeta').textContent = `${rupiah(state.settings.dueAmount)} / minggu · ${state.members.length} anggota`;
+
+      const s = computeStats();
+      document.getElementById('kpiBalance').textContent = rupiah(s.balance);
+      document.getElementById('kpiOpening').textContent = rupiah(s.opening);
+      document.getElementById('kpiIncome').textContent = rupiah(s.totalIncome);
+      document.getElementById('kpiPaidCount').textContent = `${s.paidCells} setoran lunas`;
+      document.getElementById('kpiExpense').textContent = rupiah(s.totalExpense);
+      document.getElementById('kpiExpenseCount').textContent = `${state.expenses.length} transaksi`;
+      document.getElementById('kpiArrears').textContent = rupiah(s.totalArrears);
+      document.getElementById('kpiArrearsCount').textContent = `${s.arrearsMembers.length} anggota belum lunas`;
+
+      renderGrid();
+      renderExpenses();
+    }
+
+    function renderGrid() {
+      const q = (document.getElementById('searchMember').value || '').toLowerCase().trim();
+      const filtered = state.members.filter((m) => m.name.toLowerCase().includes(q));
+      const due = Number(state.settings.dueAmount) || 0;
+
+      const headerRow = document.getElementById('gridHeaderRow');
+      headerRow.innerHTML = `<th class="sticky-col text-left px-3.5 py-2.5 min-w-[155px]">Anggota</th>` +
+        state.periods.map((p) => `<th class="px-2.5 py-2.5 text-center min-w-[82px]">${p.label}</th>`).join('') +
+        `<th class="px-3 py-2.5 text-right min-w-[95px]">Tunggakan</th>` +
+        `<th class="px-2.5 py-2.5 text-center w-10"></th>`;
+
+      const body = document.getElementById('gridBody');
+      const emptyEl = document.getElementById('emptyMembers');
+
+      if (filtered.length === 0) {
+        body.innerHTML = '';
+        emptyEl.classList.remove('hidden');
+        return;
+      }
+      emptyEl.classList.add('hidden');
+
+      body.innerHTML = filtered.map((m) => {
+        const mPay = state.payments[m.id] || {};
+        let paidSum = 0;
+        const cells = state.periods.map((p) => {
+          const rec = mPay[p.id];
+          if (rec && rec.status === 'paid') {
+            paidSum += Number(rec.amount) || due;
+            return `<td class="px-1.5 py-2 text-center">
+              <button onclick="toggleCell('${m.id}','${p.id}')" class="w-full py-1.5 px-2 rounded-lg text-xs font-semibold bg-emerald-100 text-emerald-800 hover:bg-emerald-200 transition">Lunas</button>
+            </td>`;
+          } else if (rec && rec.status === 'partial') {
+            paidSum += Number(rec.amount) || 0;
+            return `<td class="px-1.5 py-2 text-center">
+              <button onclick="toggleCell('${m.id}','${p.id}')" title="${rec.note || ''}" class="w-full py-1.5 px-2 rounded-lg text-xs font-semibold bg-amber-100 text-amber-800 hover:bg-amber-200 tabular transition">${Math.round((rec.amount||0)/1000)}rb</button>
+            </td>`;
+          }
+          return `<td class="px-1.5 py-2 text-center">
+            <button onclick="toggleCell('${m.id}','${p.id}')" class="w-full py-1.5 px-2 rounded-lg text-xs font-medium bg-slate-100 text-slate-400 hover:bg-slate-200 transition">Belum</button>
+          </td>`;
+        }).join('');
+
+        const kurang = Math.max(0, state.periods.length * due - paidSum);
+        return `<tr class="hover:bg-slate-50/70">
+          <td class="sticky-col px-3.5 py-2.5 font-medium text-slate-800 truncate max-w-[180px]">${m.name}</td>
+          ${cells}
+          <td class="px-3 py-2.5 text-right text-xs font-semibold tabular ${kurang > 0 ? 'text-amber-600' : 'text-emerald-600'}">
+            ${kurang > 0 ? rupiah(kurang) : 'Lunas'}
+          </td>
+          <td class="px-2 py-2.5 text-center">
+            <button onclick="deleteMember('${m.id}')" title="Hapus anggota" class="text-slate-300 hover:text-rose-500 text-base leading-none">&times;</button>
+          </td>
+        </tr>`;
+      }).join('');
+    }
+
+    function toggleCell(memberId, periodId) {
+      if (!state.payments[memberId]) state.payments[memberId] = {};
+      const curr = state.payments[memberId][periodId];
+      const due = Number(state.settings.dueAmount) || 0;
+
+      if (!curr || curr.status === 'unpaid') {
+        state.payments[memberId][periodId] = { status: 'paid', amount: due, method: 'Tunai' };
+        saveState();
+        renderAll();
+      } else if (curr.status === 'paid') {
+        openPartialModal(memberId, periodId);
+      } else {
+        delete state.payments[memberId][periodId];
+        saveState();
+        renderAll();
+      }
+    }
+
+    function openPartialModal(memberId, periodId) {
+      activeEdit = { memberId, periodId };
+      const m = state.members.find((x) => x.id === memberId);
+      const p = state.periods.find((x) => x.id === periodId);
+      const curr = (state.payments[memberId] && state.payments[memberId][periodId]) || {};
+      document.getElementById('pmSubtitle').textContent = `${m ? m.name : ''} · ${p ? p.label : ''}`;
+      document.getElementById('pmAmount').value = curr.status === 'partial' ? curr.amount : Math.round((state.settings.dueAmount || 0) / 2);
+      document.getElementById('pmMethod').value = curr.method || 'Tunai';
+      document.getElementById('pmNote').value = curr.note || '';
+      document.getElementById('paymentModal').classList.remove('hidden');
+    }
+
+    function savePartialPayment() {
+      const { memberId, periodId } = activeEdit;
+      const amt = Number(document.getElementById('pmAmount').value) || 0;
+      const method = document.getElementById('pmMethod').value;
+      const note = document.getElementById('pmNote').value.trim();
+      if (!state.payments[memberId]) state.payments[memberId] = {};
+
+      if (amt <= 0) {
+        delete state.payments[memberId][periodId];
+      } else if (amt >= (Number(state.settings.dueAmount) || 0)) {
+        state.payments[memberId][periodId] = { status: 'paid', amount: state.settings.dueAmount, method, note };
+      } else {
+        state.payments[memberId][periodId] = { status: 'partial', amount: amt, method, note };
+      }
+      saveState();
+      closeModal('paymentModal');
+      renderAll();
+      showToast('Status setoran diperbarui');
+    }
+
+    function setPaymentUnpaidFromModal() {
+      const { memberId, periodId } = activeEdit;
+      if (state.payments[memberId]) delete state.payments[memberId][periodId];
+      saveState();
+      closeModal('paymentModal');
+      renderAll();
+    }
+
+    function renderExpenses() {
+      const list = document.getElementById('expenseList');
+      const total = state.expenses.reduce((s, e) => s + (Number(e.amount) || 0), 0);
+      document.getElementById('expenseTotalBadge').textContent = rupiah(total);
+
+      if (state.expenses.length === 0) {
+        list.innerHTML = `<p class="p-6 text-center text-sm text-slate-400">Belum ada pengeluaran tercatat.</p>`;
+        return;
+      }
+
+      list.innerHTML = state.expenses.slice().reverse().map((e) => `
+        <div class="px-4 py-3 flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <p class="text-sm font-medium text-slate-800 truncate">${e.note}</p>
+            <p class="text-xs text-slate-400">${e.date} · <span class="text-slate-600 font-medium">${e.category}</span></p>
+          </div>
+          <div class="flex items-center gap-3 shrink-0">
+            <span class="text-sm font-bold text-rose-600 tabular">-${rupiah(e.amount)}</span>
+            <button onclick="deleteExpense('${e.id}')" class="text-slate-300 hover:text-rose-500 text-lg leading-none">&times;</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function addExpense(ev) {
+      ev.preventDefault();
+      const amount = Number(document.getElementById('expNominal').value);
+      const category = document.getElementById('expCategory').value;
+      const note = document.getElementById('expNote').value.trim();
+      if (!amount || !note) return;
+
+      const today = new Date().toISOString().slice(0, 10);
+      state.expenses.push({ id: 'e' + Date.now(), date: today, category, note, amount });
+      saveState();
+      ev.target.reset();
+      renderAll();
+      showToast('Pengeluaran ditambahkan');
+    }
+
+    function deleteExpense(id) {
+      state.expenses = state.expenses.filter((e) => e.id !== id);
+      saveState();
+      renderAll();
+    }
+
+    function addPeriod() {
+      const nextNum = state.periods.length + 1;
+      state.periods.push({ id: 'p' + Date.now(), label: 'Mgg ' + nextNum });
+      saveState();
+      renderAll();
+      showToast('Periode baru ditambahkan');
+    }
+
+    function openMemberModal() {
+      document.getElementById('newMemberName').value = '';
+      document.getElementById('memberModal').classList.remove('hidden');
+      setTimeout(() => document.getElementById('newMemberName').focus(), 50);
+    }
+
+    function addMember() {
+      const name = document.getElementById('newMemberName').value.trim();
+      if (!name) return;
+      state.members.push({ id: 'm' + Date.now(), name });
+      saveState();
+      closeModal('memberModal');
+      renderAll();
+      showToast(`${name} ditambahkan`);
+    }
+
+    function deleteMember(id) {
+      if (!confirm('Hapus anggota ini beserta riwayat setorannya?')) return;
+      state.members = state.members.filter((m) => m.id !== id);
+      delete state.payments[id];
+      saveState();
+      renderAll();
+    }
+
+    function openSettingsModal() {
+      document.getElementById('setClassName').value = state.settings.className;
+      document.getElementById('setDueAmount').value = state.settings.dueAmount;
+      document.getElementById('setOpeningBalance').value = state.settings.openingBalance;
+      document.getElementById('settingsModal').classList.remove('hidden');
+    }
+
+    function saveSettings() {
+      state.settings.className = document.getElementById('setClassName').value.trim() || 'KasKelas';
+      state.settings.dueAmount = Number(document.getElementById('setDueAmount').value) || 10000;
+      state.settings.openingBalance = Number(document.getElementById('setOpeningBalance').value) || 0;
+      saveState();
+      closeModal('settingsModal');
+      renderAll();
+      showToast('Pengaturan disimpan');
+    }
+
+    function openWaModal() {
+      const s = computeStats();
+      const lines = [
+        `*REKAP KAS KELAS — ${state.settings.className.toUpperCase()}*`,
+        `Periode: ${state.periods.length} minggu (${rupiah(state.settings.dueAmount)}/mgg)`,
+        ``,
+        `Saldo Awal: ${rupiah(s.opening)}`,
+        `Setoran Masuk: ${rupiah(s.totalIncome)}`,
+        `Pengeluaran: ${rupiah(s.totalExpense)}`,
+        `*Saldo Akhir: ${rupiah(s.balance)}*`,
+        ``
+      ];
+
+      if (s.arrearsMembers.length > 0) {
+        lines.push(`*Belum Lunas (${s.arrearsMembers.length} orang):*`);
+        s.arrearsMembers.forEach((a) => lines.push(`- ${a.name}: kurang ${rupiah(a.kurang)}`));
+      } else {
+        lines.push(`Semua anggota sudah *LUNAS*. Terima kasih!`);
+      }
+
+      document.getElementById('waPreview').value = lines.join('\n');
+      document.getElementById('waModal').classList.remove('hidden');
+    }
+
+    function copyWaText() {
+      const txt = document.getElementById('waPreview').value;
+      navigator.clipboard.writeText(txt).then(() => {
+        showToast('Rekap WhatsApp disalin!');
+        closeModal('waModal');
+      });
+    }
+
+    function switchTab(tab) {
+      ['grid', 'expense', 'data'].forEach((t) => {
+        document.getElementById('panel' + t.charAt(0).toUpperCase() + t.slice(1)).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById('tab' + t.charAt(0).toUpperCase() + t.slice(1));
+        if (t === tab) {
+          btn.className = 'px-4 py-1.5 text-sm font-semibold rounded-lg bg-white text-slate-900 shadow-sm transition';
+        } else {
+          btn.className = 'px-4 py-1.5 text-sm font-medium rounded-lg text-slate-600 hover:text-slate-900 transition';
+        }
+      });
+      document.getElementById('gridActions').classList.toggle('hidden', tab !== 'grid');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    function exportJSON() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `kaskelas-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      showToast('File backup diunduh');
+    }
+
+    function importJSON(ev) {
+      const file = ev.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (parsed.settings && parsed.members && parsed.periods) {
+            state = parsed;
+            saveState();
+            renderAll();
+            showToast('Backup berhasil dipulihkan');
+          } else {
+            alert('Format file JSON tidak sesuai.');
+          }
+        } catch (err) {
+          alert('Gagal membaca file JSON.');
+        }
+      };
+      reader.readAsText(file);
+      ev.target.value = '';
+    }
+
+    function resetToDemo() {
+      if (!confirm('Kembalikan ke data contoh? Data saat ini akan diganti.')) return;
+      state = getDemoState();
+      saveState();
+      renderAll();
+      showToast('Data contoh dimuat');
+    }
+
+    function clearAllData() {
+      if (!confirm('Yakin hapus SEMUA anggota, setoran, dan pengeluaran?')) return;
+      state.members = [];
+      state.payments = {};
+      state.expenses = [];
+      state.settings.openingBalance = 0;
+      saveState();
+      renderAll();
+      showToast('Semua data dikosongkan');
+    }
+
+    loadState();
+    renderAll();
+  </script>
+</body>
+</html>
